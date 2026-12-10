@@ -10,7 +10,7 @@ export function accountJoinsStrategy(account: ConsoleV2Account) { return account
  * 主力账户：每个策略的主账户，其余同策略账户都是对照组。后端没有这个字段，按运营约定写死；
  * 顺序也决定策略分组的先后（含主力的策略在前）和组内主力的先后。
  */
-export const PRIMARY_ACCOUNT_IDS = ["main", "kalshi:main", "wallet-7"] as const;
+export const PRIMARY_ACCOUNT_IDS = ["main", "kalshi:main", "wallet-8", "wallet-7"] as const;
 const PRIMARY_RANK = new Map<string, number>(PRIMARY_ACCOUNT_IDS.map((id, index) => [id, index]));
 export function accountIsPrimary(account: ConsoleV2Account) { return PRIMARY_RANK.has(account.executionAccountId); }
 

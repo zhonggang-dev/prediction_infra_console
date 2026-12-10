@@ -151,14 +151,16 @@ test("账户下拉按策略分组：含主力的策略在前、组内主力在�
     account("wallet-6", "multfactor_v2", "qwen3.8-27b", 1),
     account("wallet-7", "multfactor_v2", "v4.1 flash", 1),
     account("kalshi:main", "brier_mid_edge_once", "v4.1 flash", 1, "KALSHI"),
+    account("wallet-9", "brier_mid_edge_once", "qwen3.8-27b", 1),
+    account("wallet-8", "brier_mid_edge_once", "v4.1 flash", 1),
   ];
   const groups = groupTradingAccounts(catalog);
   assert.deepEqual(groups.map(g => [g.label, g.accounts.map(a => a.executionAccountId)]), [
-    ["brier_mid_edge_once", ["main", "kalshi:main", "wallet-1", "wallet-2"]],
+    ["brier_mid_edge_once", ["main", "kalshi:main", "wallet-8", "wallet-1", "wallet-2", "wallet-9"]],
     ["multfactor_v2", ["wallet-7", "wallet-6"]],
   ]);
-  assert.deepEqual(scopedTradingAccounts(catalog, "all").map(a => a.executionAccountId), ["main", "kalshi:main", "wallet-1", "wallet-2", "wallet-7", "wallet-6"]);
-  const [main, wallet1, , wallet2, , wallet7, kalshi] = catalog;
+  assert.deepEqual(scopedTradingAccounts(catalog, "all").map(a => a.executionAccountId), ["main", "kalshi:main", "wallet-8", "wallet-1", "wallet-2", "wallet-9", "wallet-7", "wallet-6"]);
+  const [main, wallet1, , wallet2, , wallet7, kalshi, wallet9, wallet8] = catalog;
   assert.equal(tradingAccountOptionLabel(main), "Polymarket · main · v4.1 flash");
   assert.equal(tradingAccountOptionLabel(kalshi), "Kalshi · kalshi:main · v4.1 flash");
   assert.equal(tradingAccountOptionLabel(wallet7), "Polymarket · wallet-7 · v4.1 flash");
@@ -169,6 +171,10 @@ test("账户下拉按策略分组：含主力的策略在前、组内主力在�
   assert.equal(accountIsPrimary(main) && accountIsPrimary(kalshi) && accountIsPrimary(wallet7), true);
   assert.equal(accountRoleLabel(wallet2), "对照组");
   assert.equal(accountRoleLabel(main), "主力");
+  assert.equal(accountRoleLabel(wallet8), "主力");
+  assert.equal(tradingAccountOptionLabel(wallet8), "Polymarket · wallet-8 · v4.1 flash");
+  assert.equal(accountRoleLabel(wallet9), "对照组");
+  assert.equal(tradingAccountOptionLabel(wallet9), "Polymarket · wallet-9 · qwen3.8-27b · 对照组");
   assert.equal(accountModeLabel({ executionAccountId: "wallet-10", marketSource: "POLYMARKET" }), "不参与策略");
   assert.deepEqual(groupTradingAccounts([{ executionAccountId: "x", marketSource: "POLYMARKET", mode: "ACTIVE" }, wallet2]).map(g => g.label), ["brier_mid_edge_once", "未配置策略"]);
 });

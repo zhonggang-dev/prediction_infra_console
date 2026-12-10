@@ -109,7 +109,7 @@
   .trading-account-context > .trading-account-settings { flex-basis: 100%; padding-left: 0; }
 }
 
-/* 账户下拉按策略分组：主力账户（main / kalshi:main / wallet-7）用主题绿加粗，对照组正常色，暂停置灰。
+/* 账户下拉按策略分组：主力账户用主题绿加粗，对照组正常色，暂停置灰。
    macOS 原生下拉菜单不认 option 颜色，所以在支持的浏览器里改用可定制下拉（base-select）；不支持时仍有「对照组」文字区分。 */
 .trading-account-context option.trading-account-primary, .trading-account-settings strong.trading-account-primary { color: var(--mint); font-weight: 700; }
 .trading-account-context option.trading-account-paused { color: var(--muted, #7b8983); }
