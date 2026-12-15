@@ -1,7 +1,11 @@
 import type { ConsoleV2PredictionModel } from "./console-v2";
 
+export const ASTRA_ONLINE_LABEL = "Astra 6.3 online";
+
 /** Presentation only. Neither the API model ID nor the historical binding changes. */
 export function predictionModelLabel(modelId: string, sourceKind?: string) {
+  // The stable route ID predates configurable reasoning effort.
+  if (modelId === "Astra 6.3 Persistent") return ASTRA_ONLINE_LABEL;
   return modelId === "v4.1 flash" && sourceKind === "DIRECT" ? "v4.1 flash online" : modelId;
 }
 

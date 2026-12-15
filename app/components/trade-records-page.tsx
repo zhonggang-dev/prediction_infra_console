@@ -1,5 +1,6 @@
 "use client";
 
+import { predictionModelLabel } from "../lib/prediction-model-label";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { consoleApi, ConsoleApiError } from "../lib/console-api";
@@ -226,7 +227,7 @@ function TradeDetail({ id, item }: { id: string; item: LedgerActivity }) {
     <div className="trade-detail-head"><div><ActivityBadge type={item.activityType} /><strong>{item.activityType === "EXTERNAL_SELL" ? "外部卖出" : "成交"} {quantity(item.shares)} shares · {item.outcomeName || "Outcome"}</strong></div><span className="status confirmed">{item.confirmedAt ? "已确认并入账" : item.appliedAt ? "已入账" : "确认与入账时间未提供"}</span></div>
     {item.activityType === "EXTERNAL_SELL" && <p className="v2-inline-note">这是外部卖出记账，可能没有本地订单或 CLOB Trade ID；金额与已实现 PnL 采用账本返回值。</p>}
     <div className="trade-detail-grid">
-      <Detail label="历史模型 / 策略" value={`${item.modelId} / ${item.strategyId}`} /><Detail label="内部订单 ID" value={item.orderId || "—"} mono /><Detail label="交易所成交 ID" value={item.venueTradeId || "—"} mono /><Detail label="Venue Order ID" value={item.venueOrderId || "—"} mono />
+      <Detail label="历史模型 / 策略" value={`${predictionModelLabel(item.modelId)} / ${item.strategyId}`} /><Detail label="内部订单 ID" value={item.orderId || "—"} mono /><Detail label="交易所成交 ID" value={item.venueTradeId || "—"} mono /><Detail label="Venue Order ID" value={item.venueOrderId || "—"} mono />
       <Detail label="持仓批次 Lot ID" value={item.lotId || "—"} mono /><Detail label="Token ID" value={item.tokenId} mono /><Detail label="Condition ID" value={item.conditionId || "—"} mono />
       <Detail label="成交价" value={price(item.price)} mono /><Detail label="账本现金变化" value={signedMoney(item.netCashDelta)} tone={sign(item.netCashDelta) >= 0 ? "positive" : "negative"} /><Detail label="平仓成本" value={item.activityType === "SELL" || item.activityType === "EXTERNAL_SELL" ? money(item.costBasis) : "—"} />
       <Detail label="流动性角色" value={item.liquidityRole || "—"} /><Detail label="订单最终状态" value={item.orderStatus || "—"} /><Detail label="确认耗时" value={confirmationSeconds === undefined ? "—" : `${confirmationSeconds.toFixed(0)} 秒`} />
@@ -244,7 +245,7 @@ function RedeemDetail({ id, item }: { id: string; item: LedgerActivity }) {
       <Detail label="赎回份额" value={`${quantity(item.shares)} shares`} mono /><Detail label="原始成本" value={money(item.costBasis)} /><Detail label="结算到账" value={money(item.settlementPayout)} tone="positive" />
       <Detail label="实现 PnL" value={signedMoney(item.realizedPnl)} tone={sign(item.realizedPnl) >= 0 ? "positive" : "negative"} /><Detail label="账本现金变化" value={signedMoney(item.netCashDelta)} tone={sign(item.netCashDelta) >= 0 ? "positive" : "negative"} /><Detail label="执行账户" value={item.executionAccountId} mono />
       <Detail label="持仓批次 Lot ID" value={item.lotId || "—"} mono /><Detail label="Token ID" value={item.tokenId} mono /><Detail label="Condition ID" value={item.conditionId || "—"} mono />
-      <Detail label="历史模型 / 策略" value={`${item.modelId} / ${item.strategyId}`} />
+      <Detail label="历史模型 / 策略" value={`${predictionModelLabel(item.modelId)} / ${item.strategyId}`} />
       <Detail label="链上确认时间（UTC）" value={utc(item.confirmedAt)} mono /><Detail label="入账时间（UTC）" value={utc(item.appliedAt)} mono /><Detail label="结算来源" value="Polymarket 赎回（auto redeem）" />
       <Detail label="链上交易哈希" value={item.transactionHash || "—"} mono wide />
     </div>

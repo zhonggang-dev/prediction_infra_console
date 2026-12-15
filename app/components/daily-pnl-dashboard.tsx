@@ -1,5 +1,6 @@
 "use client";
 
+import { predictionModelLabel } from "../lib/prediction-model-label";
 import { useMemo, useState } from "react";
 import type { DailyPnLReport } from "../lib/types";
 
@@ -74,7 +75,7 @@ export function DailyPnLDashboard({ report, loading, days, onDays, preview = fal
         <div className="panel pnl-today-panel">
           <div className="pnl-panel-head"><div><strong>今日钱包明细</strong><span>{scopedReport.toDay} · UTC</span></div><span className="pnl-live-dot"><i />{preview ? "预览数据" : "成交与结算账本"}</span></div>
           <div className="pnl-today-list">{today.map((row, index) => { const value = numeric(row.point?.realizedPnl); return <div className="pnl-today-item" key={row.key}>
-            <span className="pnl-rank">{String(index + 1).padStart(2, "0")}</span><div><strong title={row.executionAccountId}>{shortID(row.executionAccountId, 8)}</strong><span>{listLabel(row.strategyIds)}</span><small>{listLabel(row.modelIds)}</small></div><div><strong className={value < 0 ? "negative" : value > 0 ? "positive" : "muted"}>{signedMoney(value)}</strong><small>{settlementLabel(row.point)}</small></div>
+            <span className="pnl-rank">{String(index + 1).padStart(2, "0")}</span><div><strong title={row.executionAccountId}>{shortID(row.executionAccountId, 8)}</strong><span>{listLabel(row.strategyIds)}</span><small>{listLabel(row.modelIds.map((id) => predictionModelLabel(id)))}</small></div><div><strong className={value < 0 ? "negative" : value > 0 ? "positive" : "muted"}>{signedMoney(value)}</strong><small>{settlementLabel(row.point)}</small></div>
           </div>; })}</div>
         </div>
       </div>
