@@ -82,7 +82,7 @@ test("Direct 独立队列在同一类别下分开显示消费组和积压", () =
     { ...stream, key: "prediction_pm_directprediction_astra", groups: [{ name: "astra", consumers: 1, lag: 3, pending: 2 }] },
     { ...stream, key: "test:prediction_pm_directprediction_flash_online", groups: [{ name: "flash", consumers: 1, lag: null, pending: 4 }] },
   ] }));
-  assert.deepEqual(streams.map(({ key }) => directStreamModelLabel(key)), [undefined, "Astra 6.3 Persistent", "v4.1 flash online"]);
+  assert.deepEqual(streams.map(({ key }) => directStreamModelLabel(key)), [undefined, "Astra 6.3 online", "v4.1 flash online"]);
   assert.deepEqual(streams.map(({ groups }) => groups.map(({ lag, pending }) => [lag, pending])), [[], [[3, 2]], [[undefined, 4]]]);
   assert.equal(directStreamModelLabel("prediction_pm_directprediction_astra_backup"), undefined);
 });

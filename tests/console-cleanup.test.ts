@@ -328,7 +328,12 @@ test("两路 Direct 与历史模型沿用相同目录，固定 Direct 批次重�
     assert.deepEqual(choices.map((item) => item.sourceKind), ["SANDBOX", "DIRECT"]);
     assert.notEqual(choices[0].value, choices[1].value);
     assert.equal(predictionModelLabel("v4.1 flash", "UNKNOWN"), "v4.1 flash");
-    assert.equal(predictionModelLabel("Astra 6.3 Persistent", "DIRECT"), "Astra 6.3 Persistent");
+    const astra = predictionModelChoices(catalogue).find((option) => option.modelId === models[0]);
+    assert.ok(astra);
+    assert.equal(astra.label, "Astra 6.3 online · Direct");
+    assert.deepEqual(JSON.parse(astra.value), [models[0], ""]);
+    assert.equal(predictionModelLabel(models[0]), "Astra 6.3 online");
+    assert.equal(predictionModelLabel("other Persistent"), "other Persistent");
   });
   for (const model of models) {
     const raw = { model_id: model, market_source: "POLYMARKET", source_kinds: ["DIRECT"], result_count: 1, sandbox_count: 0, sandbox_result_count: 0, direct_result_count: 1, max_result_id: 42, prediction_as_of: observed, generation_ids: [1133] };
@@ -370,7 +375,7 @@ test("钱包 2 和 3 保留现有账户分组与筛选，显示 Direct 模型和
     assert.deepEqual(groups[0].accounts.map(tradingAccountOptionLabel), [
       "Polymarket · wallet-8 · v4.1 flash",
       "Polymarket · wallet-3 · v4.1 flash online · 对照组",
-      "Polymarket · wallet-2 · Astra 6.3 Persistent · 对照组（暂停）",
+      "Polymarket · wallet-2 · Astra 6.3 online · 对照组（暂停）",
     ]);
   });
 });

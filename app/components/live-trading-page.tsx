@@ -295,7 +295,7 @@ function OrderLifecycle({ order }: { order: LiveOrder }) {
   const probability = order.predictedProbability === undefined ? "—" : pct(order.predictedProbability);
   const edge = order.edge === undefined ? "—" : signedPct(order.edge);
   return <div className="order-lifecycle">
-    <div className="lifecycle-head"><div><span className="mono">{order.orderId}</span><strong>{order.outcomeName} · {order.side} {order.shares.toFixed(2)} @ {order.price.toFixed(3)}</strong></div><div className="decision-facts"><span>预测 <strong>{probability}</strong></span><span>Edge <strong className={order.edge === undefined ? "" : order.edge >= 0 ? "positive" : "negative"}>{edge}</strong></span><span>模型 <strong>{order.modelId}</strong></span></div></div>
+    <div className="lifecycle-head"><div><span className="mono">{order.orderId}</span><strong>{order.outcomeName} · {order.side} {order.shares.toFixed(2)} @ {order.price.toFixed(3)}</strong></div><div className="decision-facts"><span>预测 <strong>{probability}</strong></span><span>Edge <strong className={order.edge === undefined ? "" : order.edge >= 0 ? "positive" : "negative"}>{edge}</strong></span><span>模型 <strong>{predictionModelLabel(order.modelId)}</strong></span></div></div>
     <div className="lifecycle-track">{order.lifecycle.map((step, index) => <div className={`lifecycle-step ${step.status}`} key={`${step.name}-${index}`}><i>{step.status === "done" ? "✓" : step.status === "warning" ? "!" : index + 1}</i><div><strong>{step.name}</strong><span>{step.detail}</span><small>{step.timestamp ? utc(step.timestamp) : "等待前序状态"}</small></div></div>)}</div>
   </div>;
 }

@@ -1,4 +1,4 @@
-import { predictionModelLabel } from "./prediction-model-label.ts";
+import { ASTRA_ONLINE_LABEL, predictionModelLabel } from "./prediction-model-label.ts";
 
 /**
  * Browser-safe Redis monitoring read model.
@@ -50,7 +50,7 @@ export interface RedisMonitorStream {
  * streams distinguishable even before a consumer group has been created. */
 export function directStreamModelLabel(key: string) {
   switch (key.split(":").at(-1)) {
-    case "prediction_pm_directprediction_astra": return "Astra 6.3 Persistent";
+    case "prediction_pm_directprediction_astra": return ASTRA_ONLINE_LABEL;
     case "prediction_pm_directprediction_flash_online": return predictionModelLabel("v4.1 flash", "DIRECT");
     default: return undefined;
   }

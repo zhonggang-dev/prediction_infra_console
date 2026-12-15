@@ -1,5 +1,6 @@
 "use client";
 
+import { predictionModelLabel } from "../lib/prediction-model-label";
 import { useState } from "react";
 import type { EdgeDistribution, EdgeDistributionBin, EdgeDistributionSeries } from "../lib/types";
 
@@ -26,7 +27,7 @@ export function EdgeDistributionPanel({ distribution, loading, error, onRetry }:
       {loading && !distribution ? <EdgeSkeleton /> : !distribution || !selected ? <div className="edge-empty"><strong>暂无可用 Edge 分布</strong><p>{error ?? "Trading 尚未产生完整的十分钟决策快照。"}</p><button className="button" onClick={onRetry}>重新读取</button></div> : <>
         <div className="edge-toolbar">
           <div className="edge-model-tabs" role="tablist" aria-label="预测模型">
-            {distribution.series.map((series) => <button key={series.modelId} role="tab" aria-selected={series.modelId === selected.modelId} className={series.modelId === selected.modelId ? "active" : ""} onClick={() => setSelectedModelId(series.modelId)}>{series.modelId}<span>{series.sampleCount}</span></button>)}
+            {distribution.series.map((series) => <button key={series.modelId} role="tab" aria-selected={series.modelId === selected.modelId} className={series.modelId === selected.modelId ? "active" : ""} onClick={() => setSelectedModelId(series.modelId)}>{predictionModelLabel(series.modelId)}<span>{series.sampleCount}</span></button>)}
           </div>
           <span className="edge-basis">MIDPOINT · 5pp bins</span>
         </div>
@@ -58,7 +59,7 @@ function DistributionChart({ series, rangeMin, rangeMax }: { series: EdgeDistrib
   const line = density.map((value, index) => `${index ? "L" : "M"} ${PAD.left + (index + 0.5) * barSlot} ${y(value)}`).join(" ");
   const ticks = [rangeMin, rangeMin / 2, 0, rangeMax / 2, rangeMax];
   const yTicks = [0, maximum / 2, maximum];
-  return <div className="edge-chart-scroll"><svg className="edge-chart" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={`${series.modelId} 最新决策周期的 Edge 直方图`}>
+  return <div className="edge-chart-scroll"><svg className="edge-chart" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={`${predictionModelLabel(series.modelId)} 最新决策周期的 Edge 直方图`}>
     {yTicks.map((value) => <g key={value}><line className="edge-grid" x1={PAD.left} x2={WIDTH - PAD.right} y1={y(value)} y2={y(value)} /><text className="edge-y-label" x={PAD.left - 9} y={y(value) + 3} textAnchor="end">{percent(value)}</text></g>)}
     {series.bins.map((bin, index) => {
       const barHeight = Math.max(0, plotHeight - (y(bin.ratio) - PAD.top));
