@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { canonicalConsoleQuery, mergeSharedQuery, predictionTasksRedirect } from "../app/lib/console-workspace.ts";
-import { fixedPredictionBatch, matchingPredictionBatch, predictionBatchParentContext, predictionResultQuery } from "../app/lib/prediction-batch-scope.ts";
+import { canDownloadPredictionBatch, fixedPredictionBatch, isDirectBatch, matchingPredictionBatch, predictionBatchParentContext, predictionResultQuery } from "../app/lib/prediction-batch-scope.ts";
 import { currentPredictionRange, predictionGenerationIds } from "../app/lib/prediction-scope.ts";
 import type { ConsoleV2Overview } from "../app/lib/console-v2.ts";
 import type { ConsoleV2PredictionBatchSummary } from "../app/lib/console-v2.ts";
 import { decodeTradingLedgerPage, formatTradingLedgerMoney } from "../app/lib/trading-ledger-v2.ts";
+import { predictionModelChoices, predictionModelLabel } from "../app/lib/prediction-model-label.ts";
+import { groupTradingAccounts, tradingAccountOptionLabel } from "../app/lib/trading-account-scope.ts";
 import { consoleV2 } from "../app/lib/console-v2.ts";
 import { GET } from "../app/api/console/v2/[...path]/route.ts";
 
@@ -313,4 +315,79 @@ test("新资产成员BFF限定固定路径与只读token，不开放任意子资
     if (oldBase === undefined) delete process.env.TRADING_EXECUTION_BASE_URL; else process.env.TRADING_EXECUTION_BASE_URL = oldBase;
     if (oldToken === undefined) delete process.env.TRADING_EXECUTION_LIVE_READ_ONLY_TOKEN; else process.env.TRADING_EXECUTION_LIVE_READ_ONLY_TOKEN = oldToken;
   }
+});
+
+test("两路 Direct 与历史模型沿用相同目录，固定 Direct 批次重载或目录失败时不显示归档", async () => {
+  const models = ["Astra 6.3 Persistent", "v4.1 flash", "echoz"];
+  const envelope = (items: unknown[]) => ({ data: { items, limit: 100, offset: 0, total: items.length, has_more: false, observed_at: observed } });
+  await withFetch(envelope(models.map((model_id, index) => ({ model_id, current_dispatch_channels: index === 2 ? [] : index === 1 ? ["DIRECT", "SANDBOX_NEW_READY"] : ["DIRECT"], direct_result_count: 1 }))), async () => {
+    const catalogue = (await consoleV2.infra.predictionModels()).data.items;
+    assert.deepEqual(catalogue.map((row) => row.modelId), models);
+    const choices = predictionModelChoices(catalogue).filter((item) => item.modelId === "v4.1 flash");
+    assert.deepEqual(choices.map((item) => item.label), ["v4.1 flash · Sandbox", "v4.1 flash online · Direct"]);
+    assert.deepEqual(choices.map((item) => item.sourceKind), ["SANDBOX", "DIRECT"]);
+    assert.notEqual(choices[0].value, choices[1].value);
+    assert.equal(predictionModelLabel("v4.1 flash", "UNKNOWN"), "v4.1 flash");
+    assert.equal(predictionModelLabel("Astra 6.3 Persistent", "DIRECT"), "Astra 6.3 Persistent");
+  });
+  for (const model of models) {
+    const raw = { model_id: model, market_source: "POLYMARKET", source_kinds: ["DIRECT"], result_count: 1, sandbox_count: 0, sandbox_result_count: 0, direct_result_count: 1, max_result_id: 42, prediction_as_of: observed, generation_ids: [1133] };
+    await withFetch(envelope([raw]), async (calls) => {
+      const item = (await consoleV2.infra.predictionBatches({ model })).data.items[0];
+      assert.equal(new URL(calls[0], "http://example.test").searchParams.get("model"), model);
+      assert.equal(isDirectBatch(item), true);
+      const params = { batch_model: model, batch_source: "POLYMARKET", batch_source_kind: "DIRECT", batch_prediction_as_of: observed, batch_max_result_id: "42", batch_generation_id: "1133" };
+      const fixed = fixedPredictionBatch(params);
+      assert.equal(canDownloadPredictionBatch(fixed, item), false);
+      assert.equal(canDownloadPredictionBatch(fixed, undefined), false);
+      assert.deepEqual(predictionResultQuery(params), { model, source: "POLYMARKET", source_kind: "DIRECT", prediction_as_of: observed, max_result_id: "42", generation_id: "1133" });
+      assert.equal(fixedPredictionBatch({ ...params, source_kind: "SANDBOX" }), undefined);
+      const parent = predictionBatchParentContext({ model, source_kind: "DIRECT" });
+      assert.notEqual(parent, predictionBatchParentContext({ model, source_kind: "SANDBOX" }));
+      const sandbox = { ...params, batch_source_kind: "SANDBOX" };
+      assert.equal(predictionResultQuery(sandbox).source_kind, "SANDBOX");
+      assert.equal(canDownloadPredictionBatch(fixedPredictionBatch(sandbox), undefined), true);
+      const mixed = { ...item, sourceKinds: ["DIRECT", "SANDBOX"], sandboxResultCount: 1, sandboxCount: 1, resultCount: 2 };
+      assert.equal(isDirectBatch(mixed), false);
+      assert.equal(canDownloadPredictionBatch(fixed, mixed), false);
+      assert.equal(canDownloadPredictionBatch(fixedPredictionBatch(sandbox), mixed), true);
+    });
+  }
+});
+
+test("钱包 2 和 3 保留现有账户分组与筛选，显示 Direct 模型和真实运行状态", async () => {
+  const base = { market_source: "POLYMARKET", source_mode: "DIRECT", strategy_id: "brier_mid_edge_once", prediction_run: 1, mode: "ACTIVE" };
+  const accounts = [
+    { ...base, execution_account_id: "wallet-2", prediction_model_id: "Astra 6.3 Persistent", mode: "PAUSED" },
+    { ...base, execution_account_id: "wallet-3", prediction_model_id: "v4.1 flash" },
+    { ...base, execution_account_id: "wallet-8", prediction_model_id: "v4.1 flash", source_mode: "SANDBOX" },
+  ];
+  await withFetch({ data: { observed_at: observed, accounts } }, async () => {
+    const items = (await consoleV2.trading.accounts()).data.accounts;
+    assert.deepEqual(items.map((item) => item.sourceMode), ["DIRECT", "DIRECT", "SANDBOX"]);
+    const groups = groupTradingAccounts(items);
+    assert.equal(groups.length, 1);
+    assert.deepEqual(groups[0].accounts.map(tradingAccountOptionLabel), [
+      "Polymarket · wallet-8 · v4.1 flash",
+      "Polymarket · wallet-3 · v4.1 flash online · 对照组",
+      "Polymarket · wallet-2 · Astra 6.3 Persistent · 对照组（暂停）",
+    ]);
+  });
+});
+
+test("本地 Direct 任务状态只读取汇总，查询失败不补零", async () => {
+  const service = { observed_at: observed, service: "prediction_infra", availability: { local_direct_24h: "available" } };
+  const local = { model_id: "Astra 6.3 Persistent", waiting: 0, leased: 1, delivered: 2, failed: 3, payload: "private" };
+  await withFetch({ data: { ...service, local_direct_24h: local } }, async () => {
+    const { data } = await consoleV2.infra.serviceMetrics();
+    assert.deepEqual(data.localDirect24h, { modelId: local.model_id, waiting: 0, leased: 1, delivered: 2, failed: 3 });
+  });
+  await withFetch({ data: { ...service, availability: { local_direct_24h: "unavailable" } } }, async () => {
+    const { data } = await consoleV2.infra.serviceMetrics();
+    assert.equal(data.localDirect24h, undefined);
+    assert.equal(data.availability.local_direct_24h, "unavailable");
+  });
+  await withFetch({ data: { ...service, local_direct_24h: { ...local, failed: false } } }, async () => {
+    await assert.rejects(consoleV2.infra.serviceMetrics());
+  });
 });

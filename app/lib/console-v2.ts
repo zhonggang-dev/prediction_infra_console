@@ -402,6 +402,7 @@ export interface ConsoleV2BacktestProduct {
 
 
 export interface ConsoleV2ServiceMetric {
+  localDirect24h?: { modelId: string; waiting: number; leased: number; delivered: number; failed: number };
   service: string;
   observedAt?: string;
   uptimeSeconds: number | null;
@@ -933,7 +934,15 @@ function decodeBacktestProduct(value: RawRecord): ConsoleV2BacktestProduct {
 function decodeServiceMetric(value: RawRecord): ConsoleV2ServiceMetric {
   const runtime = asRecord(value.runtime); const memory = asRecord(value.memory);
   const service = requiredText(value.service, "service_metrics.service").replaceAll("_", "-");
-  return { service, observedAt: optionalTime(value.observed_at), uptimeSeconds: nullableNumber(value.uptime_seconds), runtime: { goroutines: nullableNumber(runtime.goroutines), goVersion: optionalText(runtime.go_version) }, memory: { heapAllocBytes: nullableNumber(memory.heap_alloc_bytes), heapInuseBytes: nullableNumber(memory.heap_inuse_bytes), sysBytes: nullableNumber(memory.sys_bytes ?? memory.heap_sys_bytes) }, availability: asStringRecord(value.availability) };
+  const local = asRecord(value.local_direct_24h);
+  const localDirect24h = value.local_direct_24h == null ? undefined : {
+    modelId: requiredText(local.model_id, "local_direct_24h.model_id"),
+    waiting: exactNonNegativeInteger(local.waiting, "local_direct_24h.waiting"),
+    leased: exactNonNegativeInteger(local.leased, "local_direct_24h.leased"),
+    delivered: exactNonNegativeInteger(local.delivered, "local_direct_24h.delivered"),
+    failed: exactNonNegativeInteger(local.failed, "local_direct_24h.failed"),
+  };
+  return { service, localDirect24h, observedAt: optionalTime(value.observed_at), uptimeSeconds: nullableNumber(value.uptime_seconds), runtime: { goroutines: nullableNumber(runtime.goroutines), goVersion: optionalText(runtime.go_version) }, memory: { heapAllocBytes: nullableNumber(memory.heap_alloc_bytes), heapInuseBytes: nullableNumber(memory.heap_inuse_bytes), sysBytes: nullableNumber(memory.sys_bytes ?? memory.heap_sys_bytes) }, availability: asStringRecord(value.availability) };
 }
 
 function decodeRuntime(value: RawRecord): ConsoleV2Runtime {

@@ -150,11 +150,12 @@ export function todayRoundGeneration(row: RoundRow) {
 }
 
 /** Keep the selected model when moving from a progress row to its exact generation. */
-export function roundPredictionHref(row: RoundRow, model: string) {
+export function roundPredictionHref(row: RoundRow, model: string, sourceKind?: string) {
   const generation = todayRoundGeneration(row) ?? row.current;
   if (!generation) return undefined;
   const query = new URLSearchParams({ scope: "history", source: row.marketSource, generation_id: generation.generationId });
   if (model) query.set("model", model);
+  if (sourceKind) query.set("source_kind", sourceKind);
   return `/predictions?${query}`;
 }
 
