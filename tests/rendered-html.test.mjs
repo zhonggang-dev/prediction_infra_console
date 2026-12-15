@@ -575,3 +575,11 @@ test("旧水位批次即使不在最新目录中仍呈现固定范围及原生�
     assert.ok(html.includes(`name="${name}" value="${value}"`), `${name} should preserve the fixed selection`);
   }
 });
+
+test("纯 Direct 固定批次在加载目录前也不提供 Sandbox 下载", async () => {
+  const query = new URLSearchParams({ scope: "history", batch_model: "v4.1 flash", batch_source: "POLYMARKET", batch_source_kind: "DIRECT", batch_prediction_as_of: "2026-12-15T00:40:00.123456Z", batch_max_result_id: "42", batch_generation_id: "1133" });
+  const html = await (await render(`/predictions?${query}`)).text();
+  assert.match(html, /已固定范围/);
+  assert.match(html, /v4\.1 flash online/);
+  assert.doesNotMatch(html, /action="\/api\/console\/downloads\/prediction-batches\/archive"/);
+});

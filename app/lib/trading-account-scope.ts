@@ -1,3 +1,4 @@
+import { predictionModelLabel } from "./prediction-model-label.ts";
 import type { ConsoleV2Account } from "./console-v2";
 
 export type TradingAccountScope = "active" | "all";
@@ -49,7 +50,7 @@ export function scopedTradingAccounts(accounts: readonly ConsoleV2Account[], sco
 }
 /** 账户绑定的预测模型名；不再附「第 N 次」。未绑定时为 undefined。 */
 export function accountModelLabel(account: ConsoleV2Account): string | undefined {
-  return account.predictionModelId;
+  return account.predictionModelId && predictionModelLabel(account.predictionModelId, account.sourceMode);
 }
 export function accountRoleLabel(account: ConsoleV2Account): string {
   return accountIsPrimary(account) ? "主力" : "对照组";

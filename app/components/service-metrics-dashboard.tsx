@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { consoleApi } from "../lib/console-api";
 import { demoServiceMetrics } from "../lib/demo-service-metrics";
-import type { RedisMonitorData } from "../lib/redis-monitor";
+import { directStreamModelLabel, type RedisMonitorData } from "../lib/redis-monitor";
 import type { ApiMode, ServiceMetricsOverview, ServiceRuntimeMetrics } from "../lib/types";
 import { ConsoleShell } from "./console-shell";
 import { Icon } from "./icons";
@@ -160,7 +160,7 @@ export function RedisMonitorPanel({ data, error, loading }: { data?: RedisMonito
           </summary>
           <div className="redis-detail-body">
             <div className="panel service-table-wrap"><table className="service-table redis-table"><thead><tr><th>业务类别</th><th>消息数</th><th>估算占用</th><th>消费组状态</th></tr></thead><tbody>
-              {data.streams.map((stream) => <tr key={stream.key}><td className="primary-cell">{redisCategoryLabel(stream.category)}</td><td className="mono">{integer(stream.length)}</td><td className="mono">{bytes(stream.estimatedBytes)}</td><td className="redis-groups">{stream.error ? <span className="negative">{streamErrorText(stream.error)}</span> : stream.groups.length ? stream.groups.map((group) => <span key={group.name}><strong>{group.name}</strong> · lag {nullableInteger(group.lag)} · pending {nullableInteger(group.pending)}</span>) : <span className="muted">无消费组</span>}</td></tr>)}
+              {data.streams.map((stream) => <tr key={stream.key}><td className="primary-cell"><RedisStreamLabel stream={stream} /></td><td className="mono">{integer(stream.length)}</td><td className="mono">{bytes(stream.estimatedBytes)}</td><td className="redis-groups">{stream.error ? <span className="negative">{streamErrorText(stream.error)}</span> : stream.groups.length ? stream.groups.map((group) => <span key={group.name}><strong>{group.name}</strong> · lag {nullableInteger(group.lag)} · pending {nullableInteger(group.pending)}</span>) : <span className="muted">无消费组</span>}</td></tr>)}
               {!data.streams.length && <tr><td colSpan={4} className="muted">未发现 Stream</td></tr>}
             </tbody></table></div>
             {streamCategories.length > 0 && <p className="redis-footnote">Stream 分类合计：{streamCategories.map((category) => `${redisCategoryLabel(category.name)} ${bytes(category.estimatedBytes)}`).join(" · ")}</p>}
@@ -272,6 +272,14 @@ const redisCategoryNames: Record<string, string> = {
   selection_run_cached_markers: "选盘 cached 标记",
   "prediction:selected_markets:current": "当前选盘指针",
 };
+
+function RedisStreamLabel({ stream }: { stream: RedisMonitorData["streams"][number] }) {
+  const model = directStreamModelLabel(stream.key);
+  const category = redisCategoryLabel(stream.category);
+  return model
+    ? <div className="v2-cell-copy" title={stream.key}><strong>{model}</strong><small>{category}</small></div>
+    : category;
+}
 
 function redisCategoryLabel(value: string): string { return redisCategoryNames[value] ?? value; }
 

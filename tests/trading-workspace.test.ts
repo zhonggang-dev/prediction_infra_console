@@ -96,7 +96,7 @@ test("账户下拉按策略分组并区分主力/对照组，当前配置显示�
   assert.match(trading, /角色 <strong/);
   assert.match(trading, /预测模型 <strong>\{accountModelLabel\(selectedAccount\)\}<\/strong>/);
   assert.doesNotMatch(trading, /模式未提供/);
-  assert.match(live, /modelWithRunLabel\(account\.modelId, account\.predictionRun\)/);
+  assert.match(live, /modelWithRunLabel\(predictionModelLabel\(account\.modelId, account\.sourceMode\), account\.predictionRun\)/);
 });
 
 test("account permission display separates current switches from the historical cycle gate", () => {

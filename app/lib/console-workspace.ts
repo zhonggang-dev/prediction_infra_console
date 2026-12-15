@@ -86,6 +86,7 @@ export function canonicalConsoleQuery(pathname: string, input: URLSearchParams) 
     for (const key of ["selection_run_id", "selected_market_id", "status", "from", "to", "max_result_id"]) remove(key);
     if (query.has("scope") && !["history", "current"].includes(query.get("scope") ?? "")) remove("scope");
     if (query.has("source") && !["POLYMARKET", "KALSHI"].includes(query.get("source") ?? "")) remove("source");
+    if (query.has("source_kind") && (!query.get("model") || !["DIRECT", "SANDBOX", "UNKNOWN"].includes(query.get("source_kind") ?? ""))) remove("source_kind");
     if (query.has("run") && !predictionRunFilter(query.get("run"))) remove("run");
     if (query.has("source")) query.delete("sources");
     else if (query.has("sources")) {
@@ -95,8 +96,8 @@ export function canonicalConsoleQuery(pathname: string, input: URLSearchParams) 
       else remove("sources");
     }
     const batchKeys = ["batch_prediction_as_of", "batch_max_result_id", "batch_model", "batch_source"];
-    if (batchKeys.some((key) => query.has(key)) && !batchKeys.every((key) => query.get(key))) {
-      for (const key of [...batchKeys, "batch_generation_id"]) remove(key);
+    if (predictionBatchQueryKeys.some((key) => query.has(key)) && !batchKeys.every((key) => query.get(key))) {
+      for (const key of predictionBatchQueryKeys) remove(key);
     }
   }
   if ((pathname === "/markets" || pathname === "/markets/running") && query.get("market_scope") === "pool") { query.set("market_scope", "current"); changedScope = true; }
@@ -108,7 +109,7 @@ export function canonicalConsoleQuery(pathname: string, input: URLSearchParams) 
 /** The removed task page has no private result search or saved batch state. */
 export function predictionTasksRedirect(input: URLSearchParams) {
   const query = canonicalConsoleQuery("/predictions", input);
-  const allowed = new Set(["model", "source", "sources", "scope", "generation_id", "generation_ids", "prediction_as_of"]);
+  const allowed = new Set(["model", "source", "sources", "source_kind", "scope", "generation_id", "generation_ids", "prediction_as_of"]);
   for (const key of [...query.keys()]) if (!allowed.has(key)) query.delete(key);
   const suffix = query.toString();
   return `/predictions${suffix ? `?${suffix}` : ""}`;
