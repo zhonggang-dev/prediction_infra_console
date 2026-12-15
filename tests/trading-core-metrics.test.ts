@@ -5,7 +5,7 @@ import { accountCoreMetrics, decodeAccountCoreMetrics, accountCohortMetrics, dec
 import { decodeWalletPnl } from "../app/lib/wallet-pnl-api.ts";
 import { GET, POST } from "../app/api/console/v2/[...path]/route.ts";
 import { GET as walletGet } from "../app/api/console/[...path]/route.ts";
-import { accountIsPrimary, accountModeLabel, accountModelLabel, accountRoleLabel, groupTradingAccounts, orderedTradingAccounts, scopedTradingAccounts, tradingAccountOptionLabel } from "../app/lib/trading-account-scope.ts";
+import { accountIsPrimary, accountModeLabel, accountModelLabel, accountRoleLabel, groupTradingAccounts, tradingAccountOptionGroups, orderedTradingAccounts, scopedTradingAccounts, tradingAccountOptionLabel } from "../app/lib/trading-account-scope.ts";
 
 const observed = "2026-11-04T12:00:00Z";
 const asset = { execution_account_id: "kalshi:main", market_source: "KALSHI", market_id: "market", condition_id: "condition", token_id: "token", outcome_index: 1, outcome_name: "No", market_question: "Question?", remaining_shares: "2.000001", remaining_cost: "1.000001", price: "0.5", market_value: "1.0000005", state: "priced", price_source: "KALSHI_BOOK_MID", source_at: null, observed_at: observed, reason: null };
@@ -177,6 +177,24 @@ test("账户下拉按策略分组：含主力的策略在前、组内主力在�
   assert.equal(tradingAccountOptionLabel(wallet9), "Polymarket · wallet-9 · qwen3.8-27b · 对照组");
   assert.equal(accountModeLabel({ executionAccountId: "wallet-10", marketSource: "POLYMARKET" }), "不参与策略");
   assert.deepEqual(groupTradingAccounts([{ executionAccountId: "x", marketSource: "POLYMARKET", mode: "ACTIVE" }, wallet2]).map(g => g.label), ["brier_mid_edge_once", "未配置策略"]);
+});
+
+test("Brier 下拉中活跃的 9 号在 2、3 号之前，不改变分组、暂停状态或账本顺序", () => {
+  const wallet = (id: string, mode: "ACTIVE" | "PAUSED" = "ACTIVE") => ({
+    executionAccountId: id, marketSource: "POLYMARKET" as const, strategyId: "brier_mid_edge_once", mode,
+  });
+  const catalog = [
+    wallet("wallet-2"), wallet("wallet-3"), wallet("wallet-9"), wallet("wallet-8"),
+    { ...wallet("kalshi:main"), marketSource: "KALSHI" as const }, wallet("main", "PAUSED"),
+  ];
+  const ids = (items: typeof catalog) => tradingAccountOptionGroups(items)[0].accounts.map(a => a.executionAccountId);
+  assert.deepEqual(ids(catalog), ["kalshi:main", "wallet-8", "wallet-9", "wallet-2", "wallet-3", "main"]);
+  assert.deepEqual(orderedTradingAccounts(catalog).map(a => a.executionAccountId), ["kalshi:main", "wallet-8", "wallet-2", "wallet-3", "wallet-9", "main"]);
+  assert.deepEqual(ids([wallet("wallet-3"), wallet("wallet-9", "PAUSED")]), ["wallet-3", "wallet-9"]);
+  assert.deepEqual(ids([wallet("wallet-3"), wallet("wallet-9")]), ["wallet-9", "wallet-3"]);
+  assert.deepEqual(ids([wallet("wallet-2"), wallet("wallet-3")]), ["wallet-2", "wallet-3"]);
+  assert.deepEqual(ids([wallet("wallet-9"), wallet("wallet-3"), wallet("wallet-2")]), ["wallet-9", "wallet-3", "wallet-2"]);
+  assert.equal(accountRoleLabel(wallet("wallet-9")), "对照组");
 });
 
 test("cohort客户端与固定BFF传递开仓范围、活跃账户以及取消，拒绝混合或畸形范围", async () => {
