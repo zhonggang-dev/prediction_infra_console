@@ -42,6 +42,22 @@ export function groupTradingAccounts(accounts: readonly ConsoleV2Account[]): Tra
         .map(({ account }) => account),
     }));
 }
+
+/** 仅调整选择器的显示顺序，账本等表格仍采用目录顺序。 */
+export function tradingAccountOptionGroups(accounts: readonly ConsoleV2Account[]): TradingAccountGroup[] {
+  const groups = groupTradingAccounts(accounts);
+  const brier = groups.find(group => group.key === "brier_mid_edge_once")?.accounts;
+  if (!brier) return groups;
+
+  const nine = brier.findIndex(a => a.executionAccountId === "wallet-9" && accountIsActive(a));
+  const before = brier.findIndex(a => accountIsActive(a) && (a.executionAccountId === "wallet-2" || a.executionAccountId === "wallet-3"));
+  if (before >= 0 && nine > before) {
+    // groupTradingAccounts builds a fresh array for each group.
+    brier.splice(before, 0, ...brier.splice(nine, 1));
+  }
+  return groups;
+}
+
 export function orderedTradingAccounts(accounts: readonly ConsoleV2Account[]): ConsoleV2Account[] {
   return groupTradingAccounts(accounts).flatMap(group => group.accounts);
 }
