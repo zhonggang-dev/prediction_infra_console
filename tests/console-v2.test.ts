@@ -333,3 +333,33 @@ test("消息模块删除后V2 BFF不再发起旧outbox读取", async () => {
     } finally { globalThis.fetch = previousFetch; }
   });
 });
+
+test("预测目录只对中台暂不可用重试一次，完整保留同名 Direct 筛选", async () => {
+  const previousFetch = globalThis.fetch;
+  const unavailable = (code = "CONSOLE_V2_UNAVAILABLE") => new Response(JSON.stringify({ code }), { status: 503 });
+  try {
+    for (const load of [consoleV2.infra.predictionModels, consoleV2.infra.predictionBatches]) {
+      const requests: string[] = [];
+      globalThis.fetch = (async (input) => {
+        requests.push(String(input));
+        return requests.length === 1 ? unavailable() : new Response(JSON.stringify({ data: { items: [], total: 0, limit: 100, offset: 0, has_more: false, observed_at: "2026-12-15T00:00:00Z" } }));
+      }) as typeof fetch;
+      const batch = load === consoleV2.infra.predictionBatches;
+      await load(batch ? { model: "v4.1 flash", source_kind: "DIRECT", limit: 100 } : { limit: 100 });
+      assert.equal(requests.length, 2);
+      assert.equal(requests[0], requests[1]);
+      if (batch) assert.equal(new URL(requests[1], "http://console.local").searchParams.get("source_kind"), "DIRECT");
+    }
+    let attempts = 0;
+    globalThis.fetch = (async () => { attempts++; return unavailable(); }) as typeof fetch;
+    await assert.rejects(() => consoleV2.infra.predictionBatches(), ConsoleV2ApiError);
+    assert.equal(attempts, 2);
+    await assert.rejects(() => consoleV2.infra.predictions(), ConsoleV2ApiError);
+    assert.equal(attempts, 3);
+    globalThis.fetch = (async () => { attempts++; return unavailable("BACKEND_NOT_CONFIGURED"); }) as typeof fetch;
+    await assert.rejects(() => consoleV2.infra.predictionModels(), ConsoleV2ApiError);
+    assert.equal(attempts, 4);
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});

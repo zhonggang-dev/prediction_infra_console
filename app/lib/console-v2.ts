@@ -665,6 +665,18 @@ function objectFrom<T>(payload: unknown, decode: (value: RawRecord) => T): T {
   return decode(asRecord(root.data ?? payload));
 }
 
+// The two prediction catalogues keep computing and sharing a cache entry
+// after the first request times out. Rejoin that computation once.
+async function predictionCatalogue<T>(resource: "prediction-models" | "prediction-batches", params: PageParams, decode: (value: RawRecord) => T) {
+  const query = { ...params };
+  try {
+    return await page("infra", resource, query, decode);
+  } catch (error) {
+    if (!(error instanceof ConsoleV2ApiError) || error.status !== 503 || error.code !== "CONSOLE_V2_UNAVAILABLE") throw error;
+    return page("infra", resource, query, decode);
+  }
+}
+
 function page<T>(service: ConsoleV2Service, resource: string, params: PageParams, decode: (value: RawRecord) => T): Promise<ConsoleV2Result<ConsoleV2Page<T>>> {
   return requestV2<unknown>(service, resource, { limit: 20, ...params }).then((payload) => ({ data: pageFrom(payload, decode), mode: "live" as const }));
 }
@@ -682,8 +694,8 @@ export const consoleV2 = {
     selectionRuns: (params: PageParams = {}) => page("infra", "selection-runs", params, decodeSelectionRun),
     selectedMarkets: (params: PageParams = {}) => page("infra", "selected-markets", params, decodeSelectedMarket),
     predictions: (params: PageParams = {}) => page("infra", "predictions", params, decodePrediction),
-    predictionModels: (params: PageParams = {}) => page("infra", "prediction-models", params, decodePredictionModel),
-    predictionBatches: (params: PageParams = {}) => page("infra", "prediction-batches", params, decodePredictionBatch),
+    predictionModels: (params: PageParams = {}) => predictionCatalogue("prediction-models", params, decodePredictionModel),
+    predictionBatches: (params: PageParams = {}) => predictionCatalogue("prediction-batches", params, decodePredictionBatch),
     predictionTasks: (params: PageParams = {}) => page("infra", "prediction-tasks", params, decodePredictionTask),
     assets: (params: PageParams = {}) => page("infra", "assets", params, decodeAsset),
     datasetMembers: (params: PageParams = {}) => page("infra", "dataset-members", params, decodeDatasetMember),
