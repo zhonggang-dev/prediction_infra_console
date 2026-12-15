@@ -45,13 +45,7 @@ export function ObservabilityV2Page({ embedded = false }: { embedded?: boolean }
 }
 
 function ServiceCard({ service }: { service: ConsoleV2ServiceMetric }) {
-  const local = service.localDirect24h;
-  return <article className="service-card service-card-compact"><header className="service-card-head"><span className="service-avatar">{service.service === "trading-execution" ? "TE" : "PI"}</span><div><h3>{service.service === "trading-execution" ? "Trading Execution" : "Prediction Infra"}</h3></div>{v2Status("available", "快照可读")}</header><div className="service-vitals"><Vital label="已运行" value={formatUptime(service.uptimeSeconds)} /><Vital label="堆内存" value={formatV2Bytes(service.memory.heapAllocBytes)} /></div>
-    {local && <p className="service-observed">本地预测 · {local.modelId} · 近 24 小时创建<br />
-      待处理 {local.waiting} · 已领取 {local.leased} · 已回传 {local.delivered} · 失败 {local.failed}
-    </p>}
-    {!local && service.availability.local_direct_24h === "unavailable" && <p className="service-observed">本地预测任务状态暂不可用</p>}
-    <p className="service-observed">更新于 {formatV2Time(service.observedAt)}</p></article>;
+  return <article className="service-card service-card-compact"><header className="service-card-head"><span className="service-avatar">{service.service === "trading-execution" ? "TE" : "PI"}</span><div><h3>{service.service === "trading-execution" ? "Trading Execution" : "Prediction Infra"}</h3></div>{v2Status("available", "快照可读")}</header><div className="service-vitals"><Vital label="已运行" value={formatUptime(service.uptimeSeconds)} /><Vital label="堆内存" value={formatV2Bytes(service.memory.heapAllocBytes)} /></div><p className="service-observed">更新于 {formatV2Time(service.observedAt)}</p></article>;
 }
 function Vital({ label, value }: { label: string; value: string }) { return <div className="service-vital"><span>{label}</span><div><strong>{value.split(" ").map((part, index) => <span className="service-unit" key={index}>{part}</span>)}</strong></div></div>; }
 function formatUptime(seconds: number | null) {

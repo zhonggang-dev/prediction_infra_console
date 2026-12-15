@@ -374,20 +374,3 @@ test("钱包 2 和 3 保留现有账户分组与筛选，显示 Direct 模型和
     ]);
   });
 });
-
-test("本地 Direct 任务状态只读取汇总，查询失败不补零", async () => {
-  const service = { observed_at: observed, service: "prediction_infra", availability: { local_direct_24h: "available" } };
-  const local = { model_id: "Astra 6.3 Persistent", waiting: 0, leased: 1, delivered: 2, failed: 3, payload: "private" };
-  await withFetch({ data: { ...service, local_direct_24h: local } }, async () => {
-    const { data } = await consoleV2.infra.serviceMetrics();
-    assert.deepEqual(data.localDirect24h, { modelId: local.model_id, waiting: 0, leased: 1, delivered: 2, failed: 3 });
-  });
-  await withFetch({ data: { ...service, availability: { local_direct_24h: "unavailable" } } }, async () => {
-    const { data } = await consoleV2.infra.serviceMetrics();
-    assert.equal(data.localDirect24h, undefined);
-    assert.equal(data.availability.local_direct_24h, "unavailable");
-  });
-  await withFetch({ data: { ...service, local_direct_24h: { ...local, failed: false } } }, async () => {
-    await assert.rejects(consoleV2.infra.serviceMetrics());
-  });
-});
