@@ -74,10 +74,13 @@ export function accountRoleLabel(account: ConsoleV2Account): string {
 export function accountModeLabel(account: ConsoleV2Account): string {
   return account.mode === "ACTIVE" ? "启用" : account.mode === "SELL_ONLY" ? "仅卖出" : account.mode === "PAUSED" ? "暂停" : "不参与策略";
 }
+export function accountWithModelLabel(account: ConsoleV2Account): string {
+  const model = accountModelLabel(account);
+  return model ? `${account.executionAccountId} · ${model}` : account.executionAccountId;
+}
 /** 下拉选项：平台 · 账户 · 模型，对照组账户再跟「对照组」，非启用模式加括号后缀。 */
 export function tradingAccountOptionLabel(account: ConsoleV2Account): string {
-  const model = accountModelLabel(account);
   const role = accountIsPrimary(account) ? "" : " · 对照组";
   const suffix = account.mode === "ACTIVE" ? "" : `（${accountModeLabel(account)}）`;
-  return `${account.marketSource === "KALSHI" ? "Kalshi" : "Polymarket"} · ${account.executionAccountId}${model ? ` · ${model}` : ""}${role}${suffix}`;
+  return `${account.marketSource === "KALSHI" ? "Kalshi" : "Polymarket"} · ${accountWithModelLabel(account)}${role}${suffix}`;
 }
