@@ -185,6 +185,7 @@ test("官方盈亏标题只展示账户和当前模型，区分同名模型来�
   assert.equal(accountWithModelLabel({ ...flash, sourceMode: "DIRECT" }), "wallet-3 · v4.1 flash online");
   assert.equal(accountWithModelLabel({ ...flash, sourceMode: "SANDBOX" }), "wallet-3 · v4.1 flash");
   assert.equal(accountWithModelLabel({ ...wallet, predictionModelId: "Astra 6.3 Persistent" }), "wallet-3 · Astra 6.3 online");
+  assert.equal(accountWithModelLabel({ ...flash, executionAccountId: "kalshi:main", marketSource: "KALSHI", sourceMode: "SANDBOX" }), "kalshi:main · v4.1 flash");
   assert.equal(accountWithModelLabel(wallet), "wallet-3");
 });
 

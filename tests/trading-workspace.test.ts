@@ -84,7 +84,8 @@ test("交易工作区共享单账户与活跃账户范围，曲线和账本留�
   assert.match(source, /sharedQueryKeys: \["execution_account_id", "account_scope"\]/);
   assert.match(source, /<TradeRecordsPage embedded sharedAccountOnly compact \/>/);
   assert.doesNotMatch(source, /<LiveTradingPage/);
-  assert.match(source, /OfficialWalletPnlPanel/);
+  assert.match(source, /<OfficialWalletPnlPanel [^>]*accountLabels=\{pnlAccountLabels\}/);
+  assert.match(source, /<KalshiPnlPanel [^>]*accountLabels=\{pnlAccountLabels\}/);
 });
 
 test("账户下拉按策略分组并区分主力/对照组，当前配置显示角色；运行时账户表仍显示预测序号", async () => {
