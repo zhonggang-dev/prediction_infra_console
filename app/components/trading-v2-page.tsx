@@ -11,7 +11,7 @@ import { OfficialPnlTimeControls, type OfficialPnlTimeSelection } from "./offici
 import { RefreshCw } from "lucide-react";
 import { AccountCoreMetricsPanel } from "./account-performance";
 import { TradeRecordsPage } from "./trade-records-page";
-import { accountIsPrimary, accountModeLabel, accountModelLabel, accountRoleLabel, tradingAccountOptionGroups, orderedTradingAccounts, scopedTradingAccounts, tradingAccountOptionLabel, tradingAccountScope } from "../lib/trading-account-scope";
+import { accountIsPrimary, accountModeLabel, accountModelLabel, accountRoleLabel, accountWithModelLabel, tradingAccountOptionGroups, orderedTradingAccounts, scopedTradingAccounts, tradingAccountOptionLabel, tradingAccountScope } from "../lib/trading-account-scope";
 import "./trading-workspace.css";
 
 type TradingView = "orders" | "positions" | "ledger" | "reconciliation";
@@ -36,6 +36,8 @@ export function TradingV2Page({ view = "orders" }: { view?: TradingView }) {
   const workspace = useWorkspaceTabs(tabs, `/trading/${view}`, { sharedQueryKeys: ["execution_account_id", "account_scope"] });
   const selectedAccount = accounts.find((item) => item.executionAccountId === account);
   const selectedSource = selectedAccount?.marketSource;
+  const scopedAccounts = scopedTradingAccounts(accounts, effectiveScope);
+  const pnlAccounts = selectedAccount ? [selectedAccount] : scopedAccounts;
   const config = workspace.active === "/trading/orders" ? { title: "订单", description: "查看委托、成交与订单状态。" }
     : workspace.active === "/trading/positions" ? { title: "持仓", description: "查看当前持有资产、份额与成本。" }
     : workspace.active === "/trading/ledger" ? { title: "收益与成交账本", description: selectedSource === "KALSHI" ? "查看已入账的成交、对冲回款与到期结算。" : "查看钱包盈亏与已入账的成交、结算明细。" }
@@ -53,12 +55,12 @@ export function TradingV2Page({ view = "orders" }: { view?: TradingView }) {
     <V2WorkspacePanel active={workspace.active} href="/trading/positions" visited={workspace.visited.has("/trading/positions")}><PositionViews marketSource={selectedSource} /></V2WorkspacePanel>
     <V2WorkspacePanel active={workspace.active} href="/trading/ledger" visited={workspace.visited.has("/trading/ledger")}>
       <div className="trading-ledger-layout">
-        <div className="trading-ledger-block"><AccountCoreMetricsPanel active={workspace.active === "/trading/ledger"} account={account} accountScope={effectiveScope} accountOrder={scopedTradingAccounts(accounts, effectiveScope).map(item => item.executionAccountId)} /></div>
+        <div className="trading-ledger-block"><AccountCoreMetricsPanel active={workspace.active === "/trading/ledger"} account={account} accountScope={effectiveScope} accountOrder={scopedAccounts.map(item => item.executionAccountId)} /></div>
         <section className="trading-ledger-block trading-ledger-official" aria-label="官方账户盈亏">
           <div className="section-head"><h2 className="section-title">官方账户盈亏</h2><button type="button" className="button trading-block-refresh" aria-label="刷新官方账户盈亏" onClick={() => { clearWalletPnlCache(); clearKalshiPnlCache(); setPnlRefresh(value => value + 1); }}><RefreshCw size={14} aria-hidden="true" />刷新</button></div>
           <OfficialPnlTimeControls selection={pnlSelection} onChange={setPnlSelection} />
-          {(!account || selectedSource === "POLYMARKET") && <OfficialWalletPnlPanel embedded selection={pnlSelection} refreshToken={pnlRefresh} active={workspace.active === "/trading/ledger" && accountsLoaded} account={account} allowedAccounts={account ? [account] : scopedTradingAccounts(accounts, effectiveScope).map(item => item.executionAccountId)} />}
-          {((!account && scopedTradingAccounts(accounts, effectiveScope).some(item => item.marketSource === "KALSHI")) || selectedSource === "KALSHI") && <KalshiPnlPanel embedded selection={pnlSelection} refreshToken={pnlRefresh} active={workspace.active === "/trading/ledger" && accountsLoaded} account={account} allowedAccounts={account ? [account] : scopedTradingAccounts(accounts, effectiveScope).map(item => item.executionAccountId)} />}
+          {(!account || selectedSource === "POLYMARKET") && <OfficialWalletPnlPanel embedded selection={pnlSelection} refreshToken={pnlRefresh} active={workspace.active === "/trading/ledger" && accountsLoaded} account={account} accountLabels={new Map(pnlAccounts.map(item => [item.executionAccountId, accountWithModelLabel(item)]))} />}
+          {((!account && scopedAccounts.some(item => item.marketSource === "KALSHI")) || selectedSource === "KALSHI") && <KalshiPnlPanel embedded selection={pnlSelection} refreshToken={pnlRefresh} active={workspace.active === "/trading/ledger" && accountsLoaded} account={account} allowedAccounts={pnlAccounts.map(item => item.executionAccountId)} />}
         </section>
         <div className="trading-ledger-block"><TradeRecordsPage embedded sharedAccountOnly compact /></div>
       </div>

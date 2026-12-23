@@ -29,7 +29,7 @@ function putWalletPnlCache(key: string, data: WalletPnlSeries) {
 
 export function clearWalletPnlCache() { cache.clear(); }
 
-export function OfficialWalletPnlPanel({ active, account, allowedAccounts, embedded = false, selection, refreshToken = 0 }: { active: boolean; account: string; allowedAccounts?: readonly string[]; embedded?: boolean; selection: OfficialPnlTimeSelection; refreshToken?: number }) {
+export function OfficialWalletPnlPanel({ active, account, accountLabels, embedded = false, selection, refreshToken = 0 }: { active: boolean; account: string; accountLabels: ReadonlyMap<string, string>; embedded?: boolean; selection: OfficialPnlTimeSelection; refreshToken?: number }) {
   const Heading = embedded ? "h3" : "h2";
   const [accounts, setAccounts] = useState<OfficialPnlAccount[]>();
   const [error, setError] = useState<string>();
@@ -41,10 +41,10 @@ export function OfficialWalletPnlPanel({ active, account, allowedAccounts, embed
     void officialPnlAccounts(controller.signal).then((items) => { if (!controller.signal.aborted) { setAccounts(items); setError(undefined); } }).catch(() => { if (!controller.signal.aborted) setError("无法读取支持官方盈亏的钱包，请稍后重试。"); });
     return () => controller.abort();
   }, [active, retry, refreshToken]);
-  const selected = accounts?.filter(item => (!account || item.executionAccountId === account) && (allowedAccounts === undefined || allowedAccounts.includes(item.executionAccountId)));
+  const selected = accounts?.filter(item => (!account || item.executionAccountId === account) && accountLabels.has(item.executionAccountId));
   return <section className="section official-wallet-pnl-workspace" aria-label="Polymarket 官方账户盈亏">
     <div className="section-head official-wallet-pnl-head"><Heading className="section-title">Polymarket 官方账户盈亏</Heading></div>
-    {error ? <PnlState title="官方盈亏暂时不可用" detail={error} retry={() => setRetry((value) => value + 1)} /> : !accounts ? <PnlState title="正在读取账户" detail="" /> : !selected?.length ? <PnlState title="所选账户暂无官方盈亏曲线" detail="" /> : <div className={account ? "official-wallet-pnl-single" : "official-wallet-pnl-grid"}>{selected.map((item) => <WalletPnlCard key={item.executionAccountId} active={active} executionAccountId={item.executionAccountId} period={period} customRange={customRange} refreshToken={refreshToken + retry} accountLabel={item.executionAccountId} />)}</div>}
+    {error ? <PnlState title="官方盈亏暂时不可用" detail={error} retry={() => setRetry((value) => value + 1)} /> : !accounts ? <PnlState title="正在读取账户" detail="" /> : !selected?.length ? <PnlState title="所选账户暂无官方盈亏曲线" detail="" /> : <div className={account ? "official-wallet-pnl-single" : "official-wallet-pnl-grid"}>{selected.map((item) => <WalletPnlCard key={item.executionAccountId} active={active} executionAccountId={item.executionAccountId} period={period} customRange={customRange} refreshToken={refreshToken + retry} accountLabel={accountLabels.get(item.executionAccountId) ?? item.executionAccountId} />)}</div>}
   </section>;
 }
 
